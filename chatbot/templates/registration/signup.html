@@ -1,0 +1,200 @@
+{% extends "chatbot/base.html" %}
+{% load static %}
+
+{% block head %}
+{{ block.super }}
+
+<!-- Bootstrap CSS -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<!-- Bootstrap Icons -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+<!-- Custom CSS pour login/signup -->
+<link rel="stylesheet" href="{% static 'chatbot/css/login.css' %}">
+{% endblock head %}
+
+{% block container %}
+<body class="login-page">
+<div class="container">
+    <div class="row justify-content-center align-items-center" style="min-height: 100vh;">
+        <div class="col-md-6 col-lg-4">
+            <div class="login-card">
+
+                <!-- Icône Signup -->
+                <div class="icon-login">
+                    <i class="bi bi-person-plus"></i>
+                </div>
+
+                <!-- Header -->
+                <h3>Créer un compte</h3>
+                <p class="text-muted">Rejoignez CryptoAI dès maintenant</p>
+
+                <!-- Formulaire Django -->
+                <form method="post" class="needs-validation" novalidate>
+                    {% csrf_token %}
+
+                    <!-- Afficher les erreurs générales du formulaire -->
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {% for error in form.non_field_errors %}
+                            {{ error }}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Champ username -->
+                    <div class="mb-3 text-start">
+                        <label for="id_username" class="form-label">Nom d'utilisateur</label>
+                        {{ form.username }}
+                        {% if form.username.errors %}
+                        <div class="text-danger">
+                            {% for error in form.username.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+
+                    <!-- Champ nom -->
+                    <div class="mb-3 text-start">
+                        <label for="id_last_name" class="form-label">Nom</label>
+                        {{ form.last_name }}
+                        {% if form.last_name.errors %}
+                        <div class="text-danger">
+                            {% for error in form.last_name.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Champ email -->
+                    <div class="mb-3 text-start">
+                        <label for="id_email" class="form-label">Email</label>
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                        <div class="text-danger">
+                            {% for error in form.email.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Champ password1 -->
+                    <div class="mb-3 text-start">
+                        <label for="id_password1" class="form-label">Mot de passe</label>
+                        <div class="input-group">
+                            {{ form.password1 }}
+                            <span class="input-group-text">
+                                <i class="bi bi-eye" id="togglePassword1" style="cursor:pointer;"></i>
+                            </span>
+                        </div>
+                        {% if form.password1.errors %}
+                        <div class="text-danger">
+                            {% for error in form.password1.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Champ password2 -->
+                    <div class="mb-3 text-start">
+                        <label for="id_password2" class="form-label">Confirmer le mot de passe</label>
+                        <div id="password-match-message" class="form-text"></div>
+                        <div class="input-group">
+                            {{ form.password2 }}
+                            <span class="input-group-text">
+                                <i class="bi bi-eye" id="togglePassword2" style="cursor:pointer;"></i>
+                            </span>
+                        </div>
+                        {% if form.password2.errors %}
+                        <div class="text-danger">
+                            {% for error in form.password2.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-grid mt-3">
+                        <button type="submit" class="btn btn-primary w-100" id="signup-btn">S'inscrire</button>
+                    </div>
+
+                    <p class="mt-3 text-center">Déjà inscrit ? <a href="{% url 'login' %}">Se connecter</a></p>
+
+                    <small class="text-muted d-block text-center mt-2">
+                        En vous inscrivant, vous acceptez nos conditions d'utilisation
+                    </small>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Toggle mot de passe -->
+<script>
+function togglePassword(inputId, iconId){
+    const input = document.getElementById(inputId);
+    const icon = document.getElementById(iconId);
+    icon.addEventListener("click", function () {
+        const type = input.getAttribute("type") === "password" ? "text" : "password";
+        input.setAttribute("type", type);
+        this.classList.toggle("bi-eye-slash");
+    });
+}
+
+togglePassword("id_password1", "togglePassword1");
+togglePassword("id_password2", "togglePassword2");
+
+// Validation Bootstrap
+(() => {
+  'use strict'
+  const forms = document.querySelectorAll('.needs-validation')
+  Array.from(forms).forEach(form => {
+    form.addEventListener('submit', event => {
+      if (!form.checkValidity()) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+      form.classList.add('was-validated')
+    }, false)
+  })
+})();
+</script>
+
+<script>
+const password1 = document.getElementById("id_password1");
+const password2 = document.getElementById("id_password2");
+const message = document.getElementById("password-match-message");
+const submitBtn = document.getElementById("signup-btn");
+
+function checkPasswords() {
+    if (password2.value.length === 0) {
+        message.textContent = "";
+        return;
+    }
+
+    if (password1.value === password2.value) {
+        message.textContent = "✅ Les mots de passe correspondent";
+        message.classList.remove("text-danger");
+        message.classList.add("text-success");
+    } else {
+        message.textContent = "❌ Les mots de passe ne correspondent pas";
+        message.classList.remove("text-success");
+        message.classList.add("text-danger");
+    }
+}
+
+password1.addEventListener("input", checkPasswords);
+password2.addEventListener("input", checkPasswords);
+</script>
+
+</body>
+{% endblock %}

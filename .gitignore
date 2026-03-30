@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+
+# Environnement virtuel
+.env
+.venv
+env/
+venv/
+
+# Django
+db.sqlite3
+*.sqlite3
+
+# Fichiers sensibles
+.env
+
+# Data Science
+*.csv
+*.xlsx
+*.pkl
+*.h5
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

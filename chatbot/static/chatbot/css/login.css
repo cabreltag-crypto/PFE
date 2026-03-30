@@ -1,0 +1,52 @@
+/* Fond dégradé et centrage */
+body.login-page {
+    background: linear-gradient(135deg, #6284e5, #3899f7);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Card login */
+.login-card {
+    background: #fff;
+    padding: 2rem;
+    border-radius: 15px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+}
+
+/* Champs input et boutons arrondis */
+.login-card .form-control {
+    border-radius: 10px;
+}
+.login-card button {
+    border-radius: 10px;
+}
+
+/* Checkbox agrandie */
+.login-card .form-check-input {
+    width: 1.2em;
+    height: 1.2em;
+}
+
+/* Liens */
+.login-card a {
+    text-decoration: none;
+}
+
+/* Icône login ronde */
+.icon-login {
+    background-color: #007bff;
+    color: #fff;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    margin: 0 auto 1rem auto;
+}

@@ -1,0 +1,292 @@
+{% extends 'chatbot/base.html' %}
+{% load static %}
+
+{% block head %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction Crypto - {{ symbol }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'chatbot/css/style.css' %}">
+    <style>
+        .metric-card { background:#f8f9fa; border-radius:10px; padding:.9rem 1.1rem; }
+        .metric-card .lbl { font-size:12px; color:#6c757d; margin-bottom:4px; }
+        .metric-card .val { font-size:20px; font-weight:600; color:#212529; line-height:1.2; }
+        .metric-card .sub { font-size:11px; color:#adb5bd; margin-top:4px; }
+        .chart-wrap { position:relative; width:100%; height:320px; }
+        .chart-legend { display:flex; flex-wrap:wrap; gap:16px; font-size:12px; color:#6c757d; margin-bottom:10px; }
+        .chart-legend span { display:flex; align-items:center; gap:6px; }
+        .chart-legend i { width:14px; height:3px; border-radius:2px; display:inline-block; }
+        .pred-table-wrap { max-height:260px; overflow-y:auto; }
+        .color-up { color:#1D9E75; }
+        .color-down { color:#dc3545; }
+    </style>
+</head>
+{% endblock head %}
+
+{% block container %}
+<div class="container-fluid">
+<div class="row">
+<div class="col-12 col-xl-10 mx-auto py-4">
+
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h3 class="mb-1">Prediction Crypto</h3>
+            <p class="text-muted mb-0">Modele LSTM </p>
+        </div>
+        <a href="{% url 'chatbot' %}" class="btn btn-outline-secondary btn-sm">Retour au chat</a>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-6 col-md-3">
+                    <label class="form-label fw-medium">Cryptomonnaie</label>
+                    <select name="symbol" class="form-select">
+                        {% for s in assets %}
+                            <option value="{{ s }}" {% if s == symbol %}selected{% endif %}>
+                                {{ s }}/USD
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <label class="form-label fw-medium">Date cible</label>
+                    <input name="target_date" type="date" class="form-control" value="{{ target_date }}">
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <label class="form-label fw-medium">Historique utilise</label>
+                    <select name="history_days" class="form-select">
+                        <option value="180" {% if history_days == 180 %}selected{% endif %}>180 jours</option>
+                        <option value="365" {% if history_days == 365 %}selected{% endif %}>365 jours</option>
+                        <option value="730" {% if history_days == 730 %}selected{% endif %}>730 jours</option>
+                        <option value="1095" {% if history_days == 1095 %}selected{% endif %}>1095 jours</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-2">
+                    <button class="btn btn-primary w-100">Predire</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger" style="font-size:13px; border-radius:8px;">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    {% if data %}
+
+    {% if not data.modele_info.connu %}
+    <div class="alert alert-warning" style="font-size:13px; border-radius:8px;">
+        Le symbole {{ data.symbol }} n'est pas present dans le modele. La prediction utilise un fallback.
+    </div>
+    {% endif %}
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="metric-card h-100">
+                <div class="lbl">Prix actuel</div>
+                <div class="val">${{ data.prix_actuel|floatformat:4 }}</div>
+                <div class="sub">{{ data.date_derniere }}</div>
+            </div>
+        </div>
+<!--        <div class="col-6 col-md-3">-->
+<!--            <div class="metric-card h-100">-->
+<!--                <div class="lbl">Signal actuel</div>-->
+<!--                <div class="val">{{ data.signal_actuel.label }}</div>-->
+<!--&lt;!&ndash;                <div class="sub">Score: {{ data.signal_actuel.valeur }}</div>&ndash;&gt;-->
+<!--            </div>-->
+<!--        </div>-->
+        <div class="col-6 col-md-3">
+            <div class="metric-card h-100">
+                <div class="lbl">Prediction cible</div>
+                {% if data.target_prediction %}
+                    {% if data.target_prediction.error %}
+                        <div class="val">Indisponible</div>
+                        <div class="sub">{{ data.target_prediction.error }}</div>
+                    {% else %}
+                        <div class="val">${{ data.target_prediction.prix|floatformat:4 }}</div>
+                        <div class="sub">
+                            {{ data.target_prediction.date }} | {{ data.target_prediction.rendement_pct }}%
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="val">Aucune date</div>
+                    <div class="sub">Choisir une date cible</div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="metric-card h-100">
+                <div class="lbl">Modele</div>
+                <div class="val">{{ data.modele_info.n_cryptos }} cryptos</div>
+                <div class="sub">{{ data.modele_info.n_features }} features | seq {{ data.modele_info.seq_len }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="chart-legend">
+                <span><i style="background:#378ADD"></i>Prix historique</span>
+                <span><i style="background:#1D9E75"></i>Predictions (horizons)</span>
+            </div>
+            <div class="chart-wrap">
+                <canvas id="predChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-lg-7">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h6 class="mb-3 fw-medium">Predictions par horizon</h6>
+                    <div class="pred-table-wrap">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead class="table-light sticky-top">
+                                <tr>
+                                    <th>Horizon</th>
+                                    <th>Date</th>
+                                    <th class="text-end">Prix</th>
+                                    <th class="text-end">Rendement</th>
+                                    <th class="text-end">IC bas</th>
+                                    <th class="text-end">IC haut</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            {% for row in data.predictions %}
+                                <tr>
+                                    <td>{{ row.horizon }} j</td>
+                                    <td class="text-muted">{{ row.date }}</td>
+                                    <td class="text-end fw-medium">${{ row.prix|floatformat:4 }}</td>
+                                    <td class="text-end {% if row.rendement_pct >= 0 %}color-up{% else %}color-down{% endif %}">
+                                        {% if row.rendement_pct >= 0 %}+{% endif %}{{ row.rendement_pct }}%
+                                    </td>
+                                    <td class="text-end text-muted">${{ row.lower|floatformat:4 }}</td>
+                                    <td class="text-end text-muted">${{ row.upper|floatformat:4 }}</td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-5">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h6 class="mb-3 fw-medium">Indicateurs techniques</h6>
+                    <table class="table table-sm mb-0">
+                        <tbody>
+                            <tr><td>RSI 14</td><td class="text-end">{{ data.indicateurs.RSI_14 }}</td></tr>
+                            <tr><td>MACD hist</td><td class="text-end">{{ data.indicateurs.MACD_hist }}</td></tr>
+                            <tr><td>BB pct</td><td class="text-end">{{ data.indicateurs.BB_pct }}</td></tr>
+                            <tr><td>ATR pct</td><td class="text-end">{{ data.indicateurs.ATR_pct }}</td></tr>
+                            <tr><td>Ratio volume</td><td class="text-end">{{ data.indicateurs.volume_ratio }}</td></tr>
+                            <tr><td>Momentum 14</td><td class="text-end">{{ data.indicateurs.momentum_14 }}%</td></tr>
+                            <tr><td>Signal composite</td><td class="text-end">{{ data.indicateurs.signal_composite }}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <div class="card">
+        <div class="card-body text-center py-5 text-muted">
+            Choisis une crypto et une date cible, puis clique Predire.
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+{% if data %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+(function () {
+    const histDates = {{ data.hist_dates_json|safe }};
+    const histPrices = {{ data.hist_prices_json|safe }};
+    const predDates = {{ data.pred_dates_json|safe }};
+    const predPrices = {{ data.pred_prices_json|safe }};
+
+    const labels = [...histDates, ...predDates].map(iso =>
+        new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
+    );
+    const pad = n => new Array(n).fill(null);
+
+    const histSeries = [...histPrices, ...pad(predDates.length)];
+    const predSeries = [...pad(histDates.length), ...predPrices];
+
+    new Chart(document.getElementById('predChart'), {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Historique',
+                    data: histSeries,
+                    borderColor: '#378ADD',
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    tension: 0.2,
+                },
+                {
+                    label: 'Predictions',
+                    data: predSeries,
+                    borderColor: '#1D9E75',
+                    borderWidth: 2.5,
+                    pointRadius: 3,
+                    tension: 0.2,
+                },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => {
+                            const v = ctx.raw;
+                            if (v === null) return null;
+                            return ' $' + (v >= 1
+                                ? v.toLocaleString('fr-FR', { maximumFractionDigits: 4 })
+                                : v.toFixed(6));
+                        },
+                    },
+                },
+            },
+            scales: {
+                x: {
+                    ticks: { autoSkip: true, maxTicksLimit: 10, color: '#9ca3af', font: { size: 11 } },
+                    grid: { color: 'rgba(0,0,0,.04)' },
+                },
+                y: {
+                    ticks: {
+                        color: '#9ca3af', font: { size: 11 },
+                        callback: v => v >= 1000 ? '$' + Math.round(v / 1000) + 'k' : '$' + v.toFixed(2),
+                    },
+                    grid: { color: 'rgba(0,0,0,.04)' },
+                },
+            },
+        },
+    });
+})();
+</script>
+{% endif %}
+
+{% endblock container %}

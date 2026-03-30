@@ -1,0 +1,11 @@
+Django>=5.2
+ollama
+langchain-core
+langchain-google-genai
+requests
+pandas
+pyarrow
+numpy
+scikit-learn
+tensorflow
+ta

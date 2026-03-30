@@ -1,0 +1,462 @@
+{% extends 'chatbot/base.html' %}
+{% load static %}
+
+{% block head %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoAI - Assistant d'Analyse Crypto</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'chatbot/css/style.css' %}">
+</head>
+{% endblock head %}
+
+{% block container %}
+<div class="container-fluid h-100">
+    <div class="row h-100">
+
+        <!-- Sidebar -->
+        <aside class="col-md-3 col-lg-2 sidebar">
+            <div class="sidebar-header">
+                <div class="d-flex align-items-center">
+                    <div class="logo-icon">
+                        <i class="bi bi-graph-up-arrow"></i>
+                    </div>
+                    <div class="ms-3">
+                        <h5 class="mb-0 fw-bold">CryptoAI</h5>
+                        <small class="text-muted">Analyse & Prédictions</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- bouton pour l authentification-->
+            {% if user.is_authenticated %}
+                <!-- Alignement username + déconnexion sur une ligne -->
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                    <p class="text-success small mb-0">👤 {{ user.username }}</p>
+                    <form method="post" action="{% url 'logout' %}" class="m-0">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-danger px-2 py-1 logout-btn">
+                            Déconnexion
+                        </button>
+                    </form>
+                </div>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-sm btn-outline-primary">Connexion</a>
+                <a href="{% url 'signup' %}" class="btn btn-sm btn-outline-success">Inscription</a>
+            {% endif %}
+
+            {% if user.is_authenticated %}
+            <div class="sidebar-content">
+                <h6 class="sidebar-title">CONVERSATIONS</h6>
+
+                <!-- Bouton nouvelle conversation fixé lors du scroll -->
+                <form method="post" action="{% url 'new_conversation' %}" class="conversation-new sticky-top">
+                    {% csrf_token %}
+                    <button class="action-btn" type="submit">
+                        <i class="bi bi-plus-lg"></i>
+                        <span>Nouvelle conversation</span>
+                    </button>
+                </form>
+
+                <div class="conversation-list">
+                    {% for conv in conversations %}
+                        <div class="conversation-item {% if conv.id == active_conversation_id %}active{% endif %}">
+                            <a class="conversation-link" href="{% url 'chatbot' %}?c={{ conv.id }}">
+                                <span class="conversation-title">
+                                    {% if conv.title %}{{ conv.title }}{% else %}Nouvelle conversation{% endif %}
+                                </span>
+                            </a>
+                            <div class="conversation-actions">
+                                <button type="button" class="btn btn-sm btn-light icon-btn conversation-rename" data-id="{{ conv.id }}">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-light icon-btn conversation-delete" data-id="{{ conv.id }}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p class="text-muted small px-2">Aucune conversation</p>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+
+
+
+
+            <div class="sidebar-content">
+                <h6 class="sidebar-title">ACTIONS RAPIDES</h6>
+{% comment %} 
+                <button class="action-btn">
+                    <i class="bi bi-graph-up"></i>
+                    <span>Résumé du marché</span>
+                </button>
+
+                <button class="action-btn">
+                    <i class="bi bi-currency-bitcoin"></i>
+                    <span>Analyse BTC</span>
+                </button>
+
+                <button class="action-btn">
+                    <i class="bi bi-coin"></i>
+                    <span>Analyse ETH</span>
+                </button> {% endcomment %}
+
+                <a class="action-btn text-decoration-none" href="{% url 'prediction_crypto' %}">
+                    <i class="bi bi-stars"></i>
+                    <span>Prediction Crypto</span>
+                </a>
+            </div>
+            <div class="sidebar-resizer" id="sidebar-resizer" aria-hidden="true"></div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="col-md-9 col-lg-10 main-content">
+            <div class="chat-container">
+
+                <!-- Header -->
+                <div class="chat-header">
+                    <h4 class="mb-1">Assistant d'Analyse Crypto</h4>
+                    <p class="text-muted mb-0">
+                        Analyse en temps réel et prédictions basées sur l'IA
+                    </p>
+                </div>
+
+                <!-- Chat Messages -->
+            <div class="chat-messages" id="chat-messages">
+
+                {% for message in chat_history %}
+                    {% if message.sender == 'user' %}
+                        <div class="message user-message">
+                            <div class="message-content">
+                                <p>{{ message.text }}</p>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="message bot-message">
+                            <div class="message-avatar">
+                                <i class="bi bi-robot"></i>
+                            </div>
+                            <div class="message-content">
+                                <p>{{ message.text }}</p>
+                            </div>
+                        </div>
+                    {% endif %}
+                {% empty %}
+                    <div class="message bot-message">
+                        <div class="message-avatar">
+                            <i class="bi bi-robot"></i>
+                        </div>
+                        <div class="message-content">
+                            <p>
+                                Bonjour ! {{user.username}} Je suis votre assistant d'analyse financiere crypto IA.Qu es ce que je fais pour vous aujourd'hui?
+                            </p>
+                        </div>
+                    </div>
+                {% endfor %}
+
+            </div>
+
+                <form  id="chat-form">
+                <!-- Input Area  -->
+                    <div class="chat-input-container">
+                        <div class="input-group">
+
+                            {{ form.message }}
+                            <input type="hidden" name="conversation_id" id="conversation-id" value="{{ active_conversation_id }}">
+
+                            <button type="submit" class="btn btn-primary send-btn" >
+                                <i class="bi bi-send-fill"></i>
+                            </button>
+                        </div>
+
+                        <div class="suggestions">
+                            <small class="text-muted me-2">Essayez :</small>
+                            <span class="suggestion-chip">"Analyse BTC"</span>
+                            <span class="suggestion-chip">"Prédiction ETH"</span>
+                            <span class="suggestion-chip">"Résumé du marché"</span>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS (mise en forme uniquement) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.querySelector('.chat-input');
+    const chatMessages = document.getElementById('chat-messages');
+    const sendBtn = document.querySelector('.send-btn');
+    const csrfToken = getCookie('csrftoken');
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Fonction pour afficher le texte caractère par caractère
+    function typeText(element, text, speed = 20) {
+        element.innerHTML = '';
+        let i = 0;
+        const interval = setInterval(() => {
+            element.innerHTML += text.charAt(i);
+            i++;
+            if (i >= text.length) clearInterval(interval);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }, speed);
+    }
+
+
+    function setBotMessage(thinkingId, text, useTyping) {
+        const thinkingDiv = document.getElementById(thinkingId);
+        if (thinkingDiv && thinkingDiv.parentNode) {
+            thinkingDiv.parentNode.removeChild(thinkingDiv);
+        }
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'message bot-message';
+
+        const avatar = document.createElement('div');
+        avatar.className = 'message-avatar';
+        avatar.innerHTML = '<i class="bi bi-robot"></i>';
+
+        const content = document.createElement('div');
+        content.className = 'message-content';
+
+        if (useTyping) {
+            typeText(content, text, 12);
+        } else {
+            content.textContent = text;
+        }
+
+        wrapper.appendChild(avatar);
+        wrapper.appendChild(content);
+        chatMessages.appendChild(wrapper);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+// Suggestions cliquables
+    document.querySelectorAll('.suggestion-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+            chatInput.value = chip.textContent;
+            chatInput.focus();
+        });
+    });
+
+    document.querySelectorAll('.conversation-rename').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const conversationId = btn.getAttribute('data-id');
+            const currentTitle = btn.closest('.conversation-item')
+                ?.querySelector('.conversation-title')?.textContent?.trim() || '';
+            const newTitle = prompt('Nouveau titre de la conversation :', currentTitle);
+            if (newTitle === null) return;
+
+            const response = await fetch('/conversations/rename/', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: new URLSearchParams({
+                    'conversation_id': conversationId,
+                    'title': newTitle
+                })
+            });
+
+            if (response.ok) {
+                window.location.reload();
+            } else {
+                let errorMsg = 'Erreur lors du renommage.';
+                try {
+                    const data = await response.json();
+                    if (data && data.error) errorMsg = data.error;
+                } catch (e) {
+                    // ignore
+                }
+                alert(errorMsg);
+            }
+        });
+    });
+
+    document.querySelectorAll('.conversation-delete').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const conversationId = btn.getAttribute('data-id');
+            if (!confirm('Supprimer cette conversation ?')) return;
+
+            const response = await fetch('/conversations/delete/', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: new URLSearchParams({
+                    'conversation_id': conversationId
+                })
+            });
+
+            if (response.ok) {
+                window.location.reload();
+            } else {
+                alert('Erreur lors de la suppression.');
+            }
+        });
+    });
+
+    chatForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        const message = chatInput.value.trim();
+        if (!message) return;
+
+        // Afficher message utilisateur
+        chatMessages.insertAdjacentHTML('beforeend', `
+            <div class="message user-message">
+                <div class="message-content">
+                    <p>${message}</p>
+                </div>
+            </div>
+        `);
+
+        // Vider input et désactiver bouton
+        chatInput.value = '';
+        sendBtn.disabled = true;
+
+        // Afficher loader bot
+        const thinkingId = 'thinking-' + Date.now();
+        chatMessages.insertAdjacentHTML('beforeend', `
+            <div class="message bot-message" id="${thinkingId}">
+                <div class="message-avatar">
+                    <i class="bi bi-robot"></i>
+                </div>
+                <div class="message-content typing">
+                    <span>.</span><span>.</span><span>.</span>
+                </div>
+            </div>
+        `);
+
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        // Appel à l'API
+        const conversationId = document.getElementById('conversation-id')?.value;
+
+        fetch('/api/chat/', {
+            method: 'POST',
+            body: new URLSearchParams({
+                'message': message,
+                'conversation_id': conversationId
+            })
+        })
+        .then(response => {
+            // Si status non OK, remonter une erreur claire
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.bot_reply) {
+                const reply = data.bot_reply;
+                const maxTypingLength = 800;
+                const useTyping = reply.length <= maxTypingLength;
+                setBotMessage(thinkingId, reply, useTyping);
+            } else if (data.error) {
+                setBotMessage(thinkingId, data.error, false);
+            } else {
+                setBotMessage(thinkingId, 'Erreur: reponse invalide', false);
+            }
+
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        })
+        .catch(error => {
+            setBotMessage(thinkingId, 'Erreur: connexion au bot', false);
+            console.error('ERREUR FETCH:', error);
+        })
+        .finally(() => {
+            sendBtn.disabled = false;
+        });
+    });
+
+    // Sidebar resize (drag)
+    const resizer = document.getElementById('sidebar-resizer');
+    const root = document.documentElement;
+    const minWidth = 220;
+    const maxWidth = 420;
+
+    const applyWidth = (w) => {
+        const clamped = Math.max(minWidth, Math.min(maxWidth, w));
+        root.style.setProperty('--sidebar-width', clamped + 'px');
+        localStorage.setItem('sidebarWidth', String(clamped));
+    };
+
+    const saved = localStorage.getItem('sidebarWidth');
+    if (saved && !Number.isNaN(Number(saved))) {
+        applyWidth(Number(saved));
+    }
+
+    if (resizer) {
+        let dragging = false;
+
+        const onMove = (e) => {
+            if (!dragging) return;
+            if (window.innerWidth <= 768) return;
+            applyWidth(e.clientX);
+        };
+
+        const onUp = () => {
+            dragging = false;
+            resizer.classList.remove('active');
+            document.body.style.cursor = '';
+            document.body.style.userSelect = '';
+        };
+
+        resizer.addEventListener('mousedown', (e) => {
+            if (window.innerWidth <= 768) return;
+            dragging = true;
+            resizer.classList.add('active');
+            document.body.style.cursor = 'col-resize';
+            document.body.style.userSelect = 'none';
+            e.preventDefault();
+        });
+
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
+    }
+
+});
+</script>
+
+
+{% endblock container %}
