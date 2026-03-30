@@ -1,7 +1,7 @@
-# Chatbot Crypto (Django + Ollama)
+# Chatbot Crypto (Django + gemini)
 
 ## Vue d'ensemble
-Ce projet Django fournit un chatbot specialise finance/crypto qui utilise **Ollama (LLaMA 3)** pour generer les reponses.
+Ce projet Django fournit un chatbot specialise finance/crypto qui utilise **gemini ** pour generer les reponses.
 Le chatbot conserve l'historique des conversations et permet de renommer ou supprimer les conversations.
 Il inclut aussi un module d'ingestion CryptoCompare pour stocker les donnees en base et exporter un dataset.
 
